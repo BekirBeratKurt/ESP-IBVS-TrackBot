@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "device_state_tracker.c"
+    INCLUDE_DIRS
+        "."
+    PRIV_REQUIRES
+        esp_driver_gpio
+        esp_driver_ledc
+        esp_timer
+        log
+)

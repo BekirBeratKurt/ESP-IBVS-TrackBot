@@ -1,0 +1,55 @@
+menu "TrackBot Project Configuration"
+
+    menu "Communicator Settings"
+        config ORB_MAX_NAME_LEN
+            int "Max length of orb names"
+            default 32
+            help
+                Orb isimlerinin maksimum uzunlugu
+    endmenu
+
+    menu "Status LED Settings"
+        config LED_VIDEO_PIN
+            int "Goruntu hatti hata LED pini (Wi-Fi, IP, server, kamera)"
+            default 12
+            help
+                Goruntu hatti hatalarini gosteren LED'in GPIO numarasi.
+                GPIO12 strapping pinidir: LED katodu GND'ye bagli olmali.
+
+        config LED_COMM_PIN
+            int "Haberlesme hata LED pini (UART)"
+            default 13
+            help
+                UART hatalarini gosteren LED'in GPIO numarasi
+
+        config LED_ACT_PIN
+            int "Aktuator hata LED pini (pan / tilt servo)"
+            default 2
+            help
+                Servo hatalarini gosteren LED'in GPIO numarasi.
+                GPIO2 strapping pinidir: LED katodu GND'ye bagli olmali.
+
+        config LED_STREAM_PIN
+            int "Stream LED pini (kart ustu beyaz flas LED)"
+            default 4
+            help
+                Stream aktifken yanan LED'in GPIO numarasi
+
+        config LED_STREAM_BRIGHTNESS
+            int "Stream LED parlakligi (%)"
+            range 0 100
+            default 10
+            help
+                Flas LED cok akim ceker ve sahneyi aydinlatir, dusuk tutulmasi onerilir.
+                0 = hic yanmaz, 100 = tam parlaklik.
+
+        config LED_DEMO_MODE
+            bool "LED demo modu (tum hata desenlerini sirayla goster)"
+            default n
+            help
+                Acik oldugunda hata bitleri sirayla yapay olarak kaldirilir ve LED
+                desenleri test edilir. Sadece donanim testi icindir, normal
+                calismada kapali olmalidir.
+    endmenu
+
+endmenu

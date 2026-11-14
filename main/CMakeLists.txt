@@ -1,2 +1,11 @@
-idf_component_register(SRCS "main.c"
-                    INCLUDE_DIRS ".")
+idf_component_register(
+    SRCS
+        "main.c"
+    INCLUDE_DIRS
+        "."
+        "../libs"
+    PRIV_REQUIRES
+        nvs_flash
+        device_state_tracker
+        communicator
+)
