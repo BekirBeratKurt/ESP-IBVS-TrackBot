@@ -8,6 +8,9 @@
 #include "../libs/communicator/communicator.h"
 #include "../libs/communicator/topics.h"
 #include "../libs/device_state_tracker/device_state_tracker.h"
+#include "../libs/custom_wifi/custom_wifi.h"
+#include "../libs/camera_driver/camera_driver.h"
+#include "../libs/http_web_server/http_web_server.h"
 
 #define TAG "MAIN"
 
@@ -25,6 +28,15 @@ void app_main(void)
 
     // İlk task: sonraki init hatalarını LED'lerde gösterebilmek için
     xTaskCreate(device_state_tracker_task, "device_state_tracker_task", 4096, NULL, 5, NULL);
+
+    // Bloklamaz; bağlantı arka planda kurulur
+    wifi_start();
+
+    // Hata durumunda CAMERA_INIT_ERROR kaldırılır, stream/capture istekleri 500 döner
+    camera_init();
+
+    // Wi-Fi + IP hazır olduğunda sunucuları başlatır
+    xTaskCreate(web_server_handler_task, "web_server_handler_task", 4096, NULL, 4, NULL);
 }
 
 static void nvs_init(void)

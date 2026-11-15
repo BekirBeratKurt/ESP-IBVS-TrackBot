@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "camera_driver.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_http_server
+    PRIV_REQUIRES
+        esp_timer
+        log
+        device_state_tracker
+)

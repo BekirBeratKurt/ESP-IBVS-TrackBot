@@ -1,0 +1,14 @@
+idf_component_register(
+    SRCS
+        "http_web_server.c"
+    INCLUDE_DIRS
+        "."
+    PRIV_REQUIRES
+        esp_http_server
+        esp_timer
+        heap
+        log
+        device_state_tracker
+        camera_driver
+        custom_wifi
+)

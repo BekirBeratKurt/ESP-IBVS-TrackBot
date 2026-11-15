@@ -8,4 +8,7 @@ idf_component_register(
         nvs_flash
         device_state_tracker
         communicator
+        custom_wifi
+        camera_driver
+        http_web_server
 )

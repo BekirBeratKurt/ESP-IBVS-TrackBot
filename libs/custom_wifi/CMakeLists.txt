@@ -1,0 +1,13 @@
+idf_component_register(
+    SRCS
+        "custom_wifi.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_wifi
+    PRIV_REQUIRES
+        esp_event
+        esp_netif
+        log
+        device_state_tracker
+)

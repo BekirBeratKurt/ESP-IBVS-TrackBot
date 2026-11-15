@@ -1,5 +1,80 @@
 menu "TrackBot Project Configuration"
 
+    menu "Wifi Settings"
+        config WIFI_SSID
+            string "Wifi adi"
+            default "YourWifiName"
+            help
+                Baglanilacak Wi-Fi aginin adi (SSID)
+
+        config WIFI_PASSWORD
+            string "Wifi sifresi"
+            default "YourWifiPassword"
+            help
+                Wi-Fi sifresi. Bos birakilirsa acik ag olarak baglanilir.
+
+        config WIFI_RETRY_COUNT
+            int "Wifi retry connection count"
+            default 20
+            help
+                Bu sayida ust uste baglanti denemesi basarisiz olursa cihaz yeniden baslatilir
+    endmenu
+
+    menu "Camera Settings"
+        choice CAMERA_FRAME_SIZE
+            prompt "Goruntu cozunurlugu"
+            default CAMERA_FRAME_SIZE_QVGA
+            help
+                Stream cozunurlugu. Dusuk cozunurluk = daha yuksek FPS ve daha dusuk gecikme.
+
+            config CAMERA_FRAME_SIZE_QQVGA
+                bool "QQVGA (160x120)"
+            config CAMERA_FRAME_SIZE_QVGA
+                bool "QVGA (320x240)"
+            config CAMERA_FRAME_SIZE_HVGA
+                bool "HVGA (480x320)"
+            config CAMERA_FRAME_SIZE_VGA
+                bool "VGA (640x480)"
+            config CAMERA_FRAME_SIZE_SVGA
+                bool "SVGA (800x600)"
+        endchoice
+
+        config CAMERA_JPEG_QUALITY
+            int "JPEG kalitesi (dusuk deger = yuksek kalite)"
+            range 4 63
+            default 12
+            help
+                Dusuk deger daha kaliteli ama daha buyuk kare demektir (daha dusuk FPS).
+
+        config CAMERA_VFLIP
+            bool "Goruntuyu dikey cevir"
+            default n
+            help
+                Kamera montaj yonune gore goruntu ters ise acin
+
+        config CAMERA_HMIRROR
+            bool "Goruntuyu yatay aynala"
+            default n
+            help
+                Kamera montaj yonune gore goruntu aynali ise acin
+    endmenu
+
+    menu "Web Server Settings"
+        config WEB_SERVER_CHECK_PERIOD_MS
+            int "Sunucu durum kontrol periyodu (ms)"
+            default 2000
+            help
+                Wi-Fi durumuna gore http sunucularinin acilip kapatilmasinin kontrol periyodu
+
+        config WEB_CONTROL_PORT
+            int "Kontrol sunucusu portu (/, /capture, /status)"
+            default 80
+
+        config WEB_STREAM_PORT
+            int "Stream sunucusu portu (/stream)"
+            default 81
+    endmenu
+
     menu "Communicator Settings"
         config ORB_MAX_NAME_LEN
             int "Max length of orb names"

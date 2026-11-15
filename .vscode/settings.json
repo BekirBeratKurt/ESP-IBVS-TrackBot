@@ -31,5 +31,6 @@
     "--background-index",
     "--query-driver=**",
     "--compile-commands-dir=c:\\Users\\bbera\\Desktop\\yazilim\\Big_ESP_Projects\\ESP-IBVS-TrackBot\\build"
-  ]
+  ],
+  "idf.port": "COM5"
 }
