@@ -7,6 +7,7 @@
 #include "esp_system.h"
 #include "esp_log.h"
 #include "esp_err.h"
+#include "mdns.h"
 #include "sdkconfig.h"
 
 #include "../device_state_tracker/device_state_tracker.h"
@@ -16,12 +17,16 @@
 #define WIFI_SSID           CONFIG_WIFI_SSID
 #define WIFI_PASS           CONFIG_WIFI_PASSWORD
 #define WIFI_MAXIMUM_RETRY  CONFIG_WIFI_RETRY_COUNT
+#define WIFI_HOSTNAME       CONFIG_WIFI_HOSTNAME
+
+#define MDNS_INSTANCE_NAME  "ESP-IBVS-TrackBot"
 
 static int s_retry_num = 0;
 static char s_ip_str[16] = "";
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
 static void ip_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
+static void mdns_start(void);
 
 void wifi_start(void)
 {
@@ -34,7 +39,14 @@ void wifi_start(void)
     err = esp_event_loop_create_default();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) ESP_ERROR_CHECK(err);
 
-    esp_netif_create_default_wifi_sta();
+    esp_netif_t *sta_netif = esp_netif_create_default_wifi_sta();
+
+    // DHCP hostname: router'ın bağlı cihazlar listesinde bu isimle görünür.
+    // Bağlantı kurulmadan önce ayarlanmalıdır.
+    esp_err_t hn_err = esp_netif_set_hostname(sta_netif, WIFI_HOSTNAME);
+    if (hn_err != ESP_OK) {
+        ESP_LOGW(TAG, "DHCP hostname ayarlanamadı: %s", esp_err_to_name(hn_err));
+    }
 
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
@@ -60,7 +72,32 @@ void wifi_start(void)
     // onlarca ms gecikme ekler; görüntü akışı için kapatılır.
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 
+    // mDNS, Wi-Fi olaylarını kendisi takip eder; IP alındığında ismi otomatik duyurur
+    mdns_start();
+
     ESP_LOGI(TAG, "Wi-Fi başlatıldı, '%s' ağına bağlanılıyor...", WIFI_SSID);
+}
+
+/**
+ * IP yerine <hostname>.local ile erişim için mDNS'i başlatır ve HTTP servislerini duyurur.
+ * mDNS kritik değildir: başarısız olursa sadece uyarı verilir, cihaz IP ile çalışmaya devam eder.
+ */
+static void mdns_start(void)
+{
+    esp_err_t err = mdns_init();
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "mDNS başlatılamadı: %s (cihaza sadece IP ile erişilebilir)", esp_err_to_name(err));
+        return;
+    }
+
+    mdns_hostname_set(WIFI_HOSTNAME);
+    mdns_instance_name_set(MDNS_INSTANCE_NAME);
+
+    // Ağdaki cihazları listeleyen uygulamalar için servis duyuruları
+    mdns_service_add("TrackBot Control", "_http", "_tcp", CONFIG_WEB_CONTROL_PORT, NULL, 0);
+    mdns_service_add("TrackBot Stream", "_http", "_tcp", CONFIG_WEB_STREAM_PORT, NULL, 0);
+
+    ESP_LOGI(TAG, "mDNS başlatıldı: %s.local", WIFI_HOSTNAME);
 }
 
 const char *wifi_get_ip(void)
@@ -123,8 +160,10 @@ static void ip_event_handler(void *arg, esp_event_base_t event_base,
 
         ESP_LOGI(TAG, "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
         ESP_LOGI(TAG, "IP adresi alındı: %s", s_ip_str);
-        ESP_LOGI(TAG, "Kontrol sayfası : http://%s:%d/", s_ip_str, CONFIG_WEB_CONTROL_PORT);
-        ESP_LOGI(TAG, "Stream adresi   : http://%s:%d/stream", s_ip_str, CONFIG_WEB_STREAM_PORT);
+        ESP_LOGI(TAG, "Kontrol sayfası : http://%s.local:%d/  (yedek: http://%s:%d/)",
+                 WIFI_HOSTNAME, CONFIG_WEB_CONTROL_PORT, s_ip_str, CONFIG_WEB_CONTROL_PORT);
+        ESP_LOGI(TAG, "Stream adresi   : http://%s.local:%d/stream  (yedek: http://%s:%d/stream)",
+                 WIFI_HOSTNAME, CONFIG_WEB_STREAM_PORT, s_ip_str, CONFIG_WEB_STREAM_PORT);
         ESP_LOGI(TAG, "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
     } else if (event_id == IP_EVENT_STA_LOST_IP) {
         ESP_LOGW(TAG, "IP adresi kaybedildi");

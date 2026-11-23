@@ -18,6 +18,15 @@ menu "TrackBot Project Configuration"
             default 20
             help
                 Bu sayida ust uste baglanti denemesi basarisiz olursa cihaz yeniden baslatilir
+
+        config WIFI_HOSTNAME
+            string "Cihaz adi (hostname)"
+            default "trackbot"
+            help
+                Cihaza IP yerine <hostname>.local adresiyle ulasilmasini saglar (mDNS).
+                Ornek: http://trackbot.local:81/stream
+                Ayni zamanda router'in bagli cihazlar listesinde bu isimle gorunur.
+                Sadece kucuk harf, rakam ve '-' kullanin.
     endmenu
 
     menu "Camera Settings"

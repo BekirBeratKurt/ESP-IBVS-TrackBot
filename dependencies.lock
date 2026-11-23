@@ -23,13 +23,24 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.3.2
+  espressif/mdns:
+    component_hash: 2fa43caa78cc170842255bc7bf71f306bc815cae12e9496bfb12372423019ac7
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.15.1
   idf:
     source:
       type: idf
     version: 5.4.2
 direct_dependencies:
 - espressif/esp32-camera
+- espressif/mdns
 - idf
-manifest_hash: 21fd851a1c6556c823a5cdd0e8208fdca17a6a78acd46ed9a4a6bf3738d1cad8
+manifest_hash: 03f5543dfd7640ccecc524e5a15066bb8d5db360075f0dc52586dcb84ed88b3a
 target: esp32
 version: 2.0.0
