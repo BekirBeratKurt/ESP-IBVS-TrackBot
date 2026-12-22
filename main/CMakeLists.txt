@@ -12,4 +12,5 @@ idf_component_register(
         camera_driver
         http_web_server
         actuator_control
+        uart_comm
 )

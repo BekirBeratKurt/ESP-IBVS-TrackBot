@@ -88,6 +88,9 @@ void actuator_task(void *pvParameters)
     float pan_target = SERVO_HOME_ANGLE;
     float tilt_target = SERVO_HOME_ANGLE;
 
+    // Uygulanan açılar değiştiğinde servo_state yayınlanır (ilk değer de yayınlansın diye NAN)
+    servo_state_t published_state = { .pan_deg = NAN, .tilt_deg = NAN };
+
 #if CONFIG_SERVO_SWEEP_TEST
     ESP_LOGW(TAG, "SWEEP TEST MODU AÇIK: servo_setpoint topic'i dikkate alınmıyor");
 #endif
@@ -104,6 +107,12 @@ void actuator_task(void *pvParameters)
 #endif
         servo_set_angle(&s_pan, pan_target);
         servo_set_angle(&s_tilt, tilt_target);
+
+        if (s_pan.angle != published_state.pan_deg || s_tilt.angle != published_state.tilt_deg) {
+            published_state.pan_deg = s_pan.angle;
+            published_state.tilt_deg = s_tilt.angle;
+            orb_publish(servo_state_topic, &published_state);
+        }
 
         vTaskDelay(pdMS_TO_TICKS(ACTUATOR_PERIOD_MS));
     }

@@ -130,6 +130,23 @@ menu "TrackBot Project Configuration"
                 calismada kapali olmalidir.
     endmenu
 
+    menu "UART Settings"
+        config UART_BAUD_RATE
+            int "UART baud hizi (PC <-> ESP)"
+            default 115200
+            help
+                UART0 hem log/monitor hem de PC komut hatti olarak kullanilir.
+                Degistirirseniz monitor'u da ayni hizla acin (idf.py monitor -b <hiz>).
+
+        config UART_TIMEOUT_MS
+            int "Takip timeout suresi (ms, 0 = kapali)"
+            range 0 5000
+            default 1000
+            help
+                Takip modunda bu sure boyunca PC'den E/N mesaji gelmezse mod TIMEOUT
+                olur ve servolar son konumda kalir. 0 verilirse timeout devre disi kalir.
+    endmenu
+
     menu "Web Server Settings"
         config WEB_SERVER_CHECK_PERIOD_MS
             int "Sunucu durum kontrol periyodu (ms)"

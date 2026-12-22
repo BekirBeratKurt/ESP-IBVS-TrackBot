@@ -6,6 +6,9 @@
 
 // topics.h içinde extern olarak bildirilen topic handle'larının tanımları
 orb_topic_t *servo_setpoint_topic = NULL;
+orb_topic_t *servo_state_topic = NULL;
+orb_topic_t *tracking_error_topic = NULL;
+orb_topic_t *control_mode_topic = NULL;
 
 orb_topic_t* orb_advertise(const char *name, size_t size) {
     orb_topic_t *topic = (orb_topic_t *)malloc(sizeof(orb_topic_t));
