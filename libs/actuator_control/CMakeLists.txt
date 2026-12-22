@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "actuator_control.c"
+    INCLUDE_DIRS
+        "."
+    PRIV_REQUIRES
+        esp_driver_mcpwm
+        log
+        device_state_tracker
+        communicator
+)

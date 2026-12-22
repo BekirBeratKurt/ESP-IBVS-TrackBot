@@ -11,6 +11,7 @@
 #include "../libs/custom_wifi/custom_wifi.h"
 #include "../libs/camera_driver/camera_driver.h"
 #include "../libs/http_web_server/http_web_server.h"
+#include "../libs/actuator_control/actuator_control.h"
 
 #define TAG "MAIN"
 
@@ -28,6 +29,10 @@ void app_main(void)
 
     // İlk task: sonraki init hatalarını LED'lerde gösterebilmek için
     xTaskCreate(device_state_tracker_task, "device_state_tracker_task", 4096, NULL, 5, NULL);
+
+    // Servolar mümkün olan en erken anda başlangıç açısına alınır.
+    // Kontrol tarafı core 1'de; Wi-Fi ve kamera ağırlıklı olarak core 0'da çalışır.
+    xTaskCreatePinnedToCore(actuator_task, "actuator_task", 4096, NULL, 4, NULL, 1);
 
     // Bloklamaz; bağlantı arka planda kurulur
     wifi_start();
@@ -52,5 +57,5 @@ static void nvs_init(void)
 
 static void advertise_all_topics(void)
 {
-    // Topic'ler UART haberleşmesi ve tracker adımlarında eklenecek
+    servo_setpoint_topic = orb_advertise(SERVO_SETPOINT_TOPIC, sizeof(servo_setpoint_t));
 }

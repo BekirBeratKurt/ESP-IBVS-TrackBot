@@ -68,6 +68,68 @@ menu "TrackBot Project Configuration"
                 Kamera montaj yonune gore goruntu aynali ise acin
     endmenu
 
+    menu "Servo Settings"
+        config SERVO_PAN_PIN
+            int "Pan servo PWM pini"
+            default 14
+            help
+                Pan (yatay) servonun sinyal pini
+
+        config SERVO_TILT_PIN
+            int "Tilt servo PWM pini"
+            default 15
+            help
+                Tilt (dikey) servonun sinyal pini
+
+        config SERVO_MIN_PULSE_US
+            int "0 derece pulse genisligi (us)"
+            range 300 1500
+            default 500
+            help
+                Servonun 0 derecedeki darbe genisligi. SG90 icin pratikte ~500 us.
+
+        config SERVO_MAX_PULSE_US
+            int "180 derece pulse genisligi (us)"
+            range 1500 2700
+            default 2400
+            help
+                Servonun 180 derecedeki darbe genisligi. SG90 icin 2400 us onerilir;
+                2500 us bircok SG90'da mekanik durdurucuyu zorlar (vizildama, isinma).
+
+        config SERVO_PAN_MIN_ANGLE
+            int "Pan minimum aci (derece)"
+            range 0 180
+            default 0
+
+        config SERVO_PAN_MAX_ANGLE
+            int "Pan maksimum aci (derece)"
+            range 0 180
+            default 180
+
+        config SERVO_TILT_MIN_ANGLE
+            int "Tilt minimum aci (derece, en yukari)"
+            range 0 180
+            default 10
+
+        config SERVO_TILT_MAX_ANGLE
+            int "Tilt maksimum aci (derece, en asagi)"
+            range 0 180
+            default 140
+
+        config SERVO_HOME_ANGLE
+            int "Baslangic acisi (derece, iki eksen icin duz ileri)"
+            range 0 180
+            default 90
+
+        config SERVO_SWEEP_TEST
+            bool "Servo tarama (sweep) test modu"
+            default n
+            help
+                Acik oldugunda servolar sirayla limitlere yavasca gidip geri doner.
+                Pulse kalibrasyonu ve mekanik limit kontrolu icindir; normal
+                calismada kapali olmalidir.
+    endmenu
+
     menu "Web Server Settings"
         config WEB_SERVER_CHECK_PERIOD_MS
             int "Sunucu durum kontrol periyodu (ms)"

@@ -11,4 +11,5 @@ idf_component_register(
         custom_wifi
         camera_driver
         http_web_server
+        actuator_control
 )
