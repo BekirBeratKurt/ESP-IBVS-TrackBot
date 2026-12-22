@@ -36,7 +36,9 @@
 #define ERROR_LIMIT             1.0f    // E komutundaki normalize hata sınırı
 #define ANGLE_MIN_DEG           0.0f    // A komutundaki açı sınırları (mekanik limitler actuator'da)
 #define ANGLE_MAX_DEG           180.0f
-#define SERVO_HOME_ANGLE        ((float)CONFIG_SERVO_HOME_ANGLE)
+
+#define PID_REPLY_TIMEOUT_MS    500     // tracker'ın $P komutunu uygulayıp kaydetmesi için en uzun bekleme
+#define PID_REPLY_POLL_MS       5
 
 static char s_line[LINE_MAX_LEN];
 static size_t s_line_len = 0;
@@ -52,7 +54,8 @@ static void process_line(char *line);
 static void handle_command(char **fields, int field_count);
 static void set_mode(control_mode_e mode, float manual_pan, float manual_tilt);
 static void publish_tracking_error(float ex, float ey, bool target_visible);
-static void publish_servo_setpoint(float pan, float tilt);
+static void handle_pid_command(char **fields, int field_count);
+static bool send_pid_command(const pid_command_t *cmd);
 static void send_line(const char *body);
 static void send_status(void);
 static void send_ok(const char *cmd);
@@ -246,7 +249,6 @@ static void handle_command(char **fields, int field_count)
                 return;
             }
             set_mode(CONTROL_MODE_MANUAL, pan, tilt);
-            publish_servo_setpoint(pan, tilt);
             send_ok("A");
             break;
         }
@@ -257,7 +259,6 @@ static void handle_command(char **fields, int field_count)
                 return;
             }
             set_mode(CONTROL_MODE_HOME, 0.0f, 0.0f);
-            publish_servo_setpoint(SERVO_HOME_ANGLE, SERVO_HOME_ANGLE);
             send_ok("H");
             break;
         }
@@ -283,7 +284,10 @@ static void handle_command(char **fields, int field_count)
             break;
         }
 
-        // 'P' (PID ayarı) Adım 5'te eklenecek
+        case 'P':       // $P,X|Y,<kp>,<ki>,<kd> / $P,X|Y / $P,D : PID kazançları
+            handle_pid_command(fields, field_count);
+            break;
+
         default:
             send_error("UNKNOWN");
             break;
@@ -320,17 +324,91 @@ static void publish_tracking_error(float ex, float ey, bool target_visible)
     }
 }
 
-/*
- * GEÇİCİ: tracker (Adım 5) eklenene kadar A / H komutları servolara doğrudan gönderilir.
- * Adım 5'te servo_setpoint'e yalnızca tracker yazacak ve bu fonksiyon kaldırılacak.
+/**
+ * $P,X,<kp>,<ki>,<kd> : eksen kazançlarını ayarla ve kaydet  → $OK,P
+ * $P,X                : kazançları sor                       → $PV,X,<kp>,<ki>,<kd>
+ * $P,D                : kaydı sil, Kconfig varsayılanlarına dön → $OK,P
+ * X = pan, Y = tilt. Kazançlar aktif kontrol modunundur (PLAN.md §7).
  */
-static void publish_servo_setpoint(float pan, float tilt)
+static void handle_pid_command(char **fields, int field_count)
 {
-    servo_setpoint_t setpoint = {
-        .pan_deg = pan,
-        .tilt_deg = tilt,
-    };
-    orb_publish(servo_setpoint_topic, &setpoint);
+    if (field_count < 2 || strlen(fields[1]) != 1) {
+        send_error("FORMAT");
+        return;
+    }
+    const char sel = (char)toupper((unsigned char)fields[1][0]);
+
+    if (sel == 'D') {
+        if (field_count != 2) {
+            send_error("FORMAT");
+            return;
+        }
+        pid_command_t cmd = { .type = PID_COMMAND_RESET };
+        if (send_pid_command(&cmd)) {
+            send_ok("P");
+        }
+        return;
+    }
+
+    if (sel != 'X' && sel != 'Y') {
+        send_error("FORMAT");
+        return;
+    }
+    const pid_axis_e axis = (sel == 'X') ? PID_AXIS_PAN : PID_AXIS_TILT;
+
+    if (field_count == 2) {
+        pid_gains_t gains;
+        orb_copy(pid_gains_topic, &gains);
+        const pid_gain_set_t *g = (axis == PID_AXIS_PAN) ? &gains.pan : &gains.tilt;
+        char body[64];
+        snprintf(body, sizeof(body), "PV,%c,%.3f,%.3f,%.3f", sel, g->kp, g->ki, g->kd);
+        send_line(body);
+        return;
+    }
+
+    pid_command_t cmd = { .type = PID_COMMAND_SET, .axis = axis };
+    if (field_count != 5 ||
+        !parse_float(fields[2], &cmd.gains.kp) ||
+        !parse_float(fields[3], &cmd.gains.ki) ||
+        !parse_float(fields[4], &cmd.gains.kd)) {
+        send_error("FORMAT");
+        return;
+    }
+    const float values[] = { cmd.gains.kp, cmd.gains.ki, cmd.gains.kd };
+    for (int i = 0; i < 3; i++) {
+        if (values[i] < 0.0f || values[i] > PID_GAIN_MAX) {
+            send_error("RANGE");
+            return;
+        }
+    }
+
+    if (send_pid_command(&cmd)) {
+        send_ok("P");
+    }
+}
+
+/**
+ * Komutu tracker'a gönderir ve tracker'ın uygulayıp kaydettiğini (pid_gains yayınını)
+ * bekler. Böylece $OK,P geldiğinde kazançlar gerçekten geçerlidir ve hemen
+ * ardından gelen $P,X sorgusu yeni değerleri döner. Cevap gelmezse $ERR,BUSY.
+ */
+static bool send_pid_command(const pid_command_t *cmd)
+{
+    pid_gains_t gains;
+    orb_copy(pid_gains_topic, &gains);  // eski "yeni veri" bayrağını temizle (tek okuyucu uart_comm)
+
+    orb_publish(pid_command_topic, cmd);
+
+    for (int waited = 0; waited < PID_REPLY_TIMEOUT_MS; waited += PID_REPLY_POLL_MS) {
+        vTaskDelay(pdMS_TO_TICKS(PID_REPLY_POLL_MS));
+        if (orb_copy(pid_gains_topic, &gains)) {
+            return true;
+        }
+    }
+
+    ESP_LOGE(TAG, "Tracker $P komutuna %d ms içinde cevap vermedi", PID_REPLY_TIMEOUT_MS);
+    send_error("BUSY");
+    return false;
 }
 
 /**

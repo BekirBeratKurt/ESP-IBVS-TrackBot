@@ -147,6 +147,116 @@ menu "TrackBot Project Configuration"
                 olur ve servolar son konumda kalir. 0 verilirse timeout devre disi kalir.
     endmenu
 
+    menu "Tracker Settings"
+        choice TRACKER_CONTROL_MODE
+            prompt "Kontrol modu"
+            default TRACKER_VELOCITY_CONTROL
+            help
+                Hiz tabanli: PID ciktisi aci hizidir (derece/s), 50 Hz'te aciya eklenir.
+                Konum tabanli: PID ciktisi aci farkidir (derece), her yeni E mesajinda
+                hedef aci bir kez guncellenir. Iki modun kazanclari ayri tutulur.
+
+            config TRACKER_VELOCITY_CONTROL
+                bool "Hiz tabanli (artimsal)"
+            config TRACKER_POSITION_CONTROL
+                bool "Konum tabanli"
+        endchoice
+
+        # Ondalikli degerler metin olarak girilir, acilista sayiya cevrilir.
+        # Gecersiz deger girilirse log'a hata yazilir ve koddaki varsayilan kullanilir.
+        # $P komutuyla verilen ve NVS'ye kaydedilen kazanclar bu degerlerin onune gecer.
+
+        config TRACKER_VEL_PAN_KP
+            string "Hiz modu pan Kp (derece/s, e=1 basina)"
+            default "40.0"
+            depends on TRACKER_VELOCITY_CONTROL
+        config TRACKER_VEL_PAN_KI
+            string "Hiz modu pan Ki"
+            default "0.0"
+            depends on TRACKER_VELOCITY_CONTROL
+        config TRACKER_VEL_PAN_KD
+            string "Hiz modu pan Kd"
+            default "0.0"
+            depends on TRACKER_VELOCITY_CONTROL
+        config TRACKER_VEL_TILT_KP
+            string "Hiz modu tilt Kp (derece/s, e=1 basina)"
+            default "30.0"
+            depends on TRACKER_VELOCITY_CONTROL
+        config TRACKER_VEL_TILT_KI
+            string "Hiz modu tilt Ki"
+            default "0.0"
+            depends on TRACKER_VELOCITY_CONTROL
+        config TRACKER_VEL_TILT_KD
+            string "Hiz modu tilt Kd"
+            default "0.0"
+            depends on TRACKER_VELOCITY_CONTROL
+
+        config TRACKER_POS_PAN_KP
+            string "Konum modu pan Kp (derece, e=1 basina)"
+            default "15.0"
+            depends on TRACKER_POSITION_CONTROL
+        config TRACKER_POS_PAN_KI
+            string "Konum modu pan Ki"
+            default "0.0"
+            depends on TRACKER_POSITION_CONTROL
+        config TRACKER_POS_PAN_KD
+            string "Konum modu pan Kd"
+            default "0.0"
+            depends on TRACKER_POSITION_CONTROL
+        config TRACKER_POS_TILT_KP
+            string "Konum modu tilt Kp (derece, e=1 basina)"
+            default "12.0"
+            depends on TRACKER_POSITION_CONTROL
+        config TRACKER_POS_TILT_KI
+            string "Konum modu tilt Ki"
+            default "0.0"
+            depends on TRACKER_POSITION_CONTROL
+        config TRACKER_POS_TILT_KD
+            string "Konum modu tilt Kd"
+            default "0.0"
+            depends on TRACKER_POSITION_CONTROL
+
+        config TRACKER_DEADBAND
+            string "Deadband (normalize hata, 0 - 0.5)"
+            default "0.03"
+            help
+                Mutlak hata bu degerin altindaysa eksen hareket etmez (titremeyi onler).
+
+        config TRACKER_MAX_SPEED_DEG_S
+            int "Maksimum aci hizi (derece/s)"
+            range 10 200
+            default 75
+            help
+                Takip, A (manuel) ve H (baslangic) hareketlerinin hepsi icin hiz siniri.
+
+        config TRACKER_HOME_RETURN_SPEED_DEG_S
+            int "Baslangica donus hizi (derece/s)"
+            range 5 200
+            default 30
+            help
+                Hedef kaybolduktan sonra baslangic konumuna donerken kullanilan hiz.
+
+        config TRACKER_HOME_RETURN_DELAY_MS
+            int "Baslangica donus gecikmesi (ms, 0 = kapali)"
+            range 0 60000
+            default 5000
+            help
+                Takip modunda hedef son goruldukten bu kadar sure sonra ($N ya da TIMEOUT)
+                kamera baslangic konumuna doner. 0 verilirse donmez, son konumda kalir.
+
+        config TRACKER_PAN_INVERT
+            bool "Pan yonunu ters cevir"
+            default n
+            help
+                Varsayilan: hedef saga kayinca (ex > 0) pan acisi azalir (0 derece = sag).
+
+        config TRACKER_TILT_INVERT
+            bool "Tilt yonunu ters cevir"
+            default n
+            help
+                Varsayilan: hedef asagi kayinca (ey > 0) tilt acisi artar (140 derece = asagi).
+    endmenu
+
     menu "Web Server Settings"
         config WEB_SERVER_CHECK_PERIOD_MS
             int "Sunucu durum kontrol periyodu (ms)"

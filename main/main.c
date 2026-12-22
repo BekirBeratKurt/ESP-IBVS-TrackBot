@@ -13,6 +13,7 @@
 #include "../libs/http_web_server/http_web_server.h"
 #include "../libs/actuator_control/actuator_control.h"
 #include "../libs/uart_comm/uart_comm.h"
+#include "../libs/tracker/tracker.h"
 
 #define TAG "MAIN"
 
@@ -34,6 +35,9 @@ void app_main(void)
     // Servolar mümkün olan en erken anda başlangıç açısına alınır.
     // Kontrol tarafı core 1'de; Wi-Fi ve kamera ağırlıklı olarak core 0'da çalışır.
     xTaskCreatePinnedToCore(actuator_task, "actuator_task", 4096, NULL, 4, NULL, 1);
+
+    // PID / takip mantığı: servo_setpoint'e yazan tek task. Kazançları NVS'den okur.
+    xTaskCreatePinnedToCore(tracker_task, "tracker_task", 4096, NULL, 4, NULL, 1);
 
     // PC ile UART haberleşmesi (komutlar, $ST durum mesajları); kontrol tarafıyla aynı çekirdekte
     xTaskCreatePinnedToCore(uart_comm_task, "uart_comm_task", 4096, NULL, 4, NULL, 1);
@@ -65,4 +69,6 @@ static void advertise_all_topics(void)
     servo_state_topic    = orb_advertise(SERVO_STATE_TOPIC,    sizeof(servo_state_t));
     tracking_error_topic = orb_advertise(TRACKING_ERROR_TOPIC, sizeof(tracking_error_t));
     control_mode_topic   = orb_advertise(CONTROL_MODE_TOPIC,   sizeof(control_mode_t));
+    pid_command_topic    = orb_advertise(PID_COMMAND_TOPIC,    sizeof(pid_command_t));
+    pid_gains_topic      = orb_advertise(PID_GAINS_TOPIC,      sizeof(pid_gains_t));
 }

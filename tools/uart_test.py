@@ -44,6 +44,9 @@ Komutlar ($ ve checksum otomatik eklenir):
   H                  başlangıç konumu (90/90)
   T                  takip moduna geç
   S                  durum iste
+  p x|y <kp> <ki> <kd>   eksen PID kazançlarını ayarla ve NVS'ye kaydet, örn: p x 40 0 0
+  p x|y              eksenin kazançlarını sor
+  p d                kayıtlı kazançları sil, Kconfig varsayılanlarına dön
   fake [hz] [sn]     sahte hedef akışı: daire çizen E mesajları (varsayılan 30 Hz, 5 sn)
   stop               sahte akışı durdur
   bad                bilerek yanlış checksum'lı mesaj gönder ($ERR,CHECKSUM beklenir)
@@ -152,6 +155,10 @@ class UartTester:
         elif cmd == "ERR":
             self.out(f"<< ERR {','.join(fields[1:])}{cs_note}")
             return
+        elif cmd == "PV" and len(fields) == 5:
+            axis = {"X": "pan", "Y": "tilt"}.get(fields[1], fields[1])
+            self.out(f"<< PV  {axis:<4} kp={fields[2]}  ki={fields[3]}  kd={fields[4]}{cs_note}")
+            return
 
         self.out(f"<< {line}{cs_note}")
 
@@ -196,6 +203,11 @@ class UartTester:
                 self.send(f"A,{float(args[0]):.1f},{float(args[1]):.1f}")
             elif cmd in ("n", "h", "t", "s") and not args:
                 self.send(cmd.upper())
+            elif cmd == "p" and len(args) == 1 and args[0].lower() in ("x", "y", "d"):
+                self.send(f"P,{args[0].upper()}")
+            elif cmd == "p" and len(args) == 4 and args[0].lower() in ("x", "y"):
+                kp, ki, kd = (float(v) for v in args[1:])
+                self.send(f"P,{args[0].upper()},{kp:g},{ki:g},{kd:g}")
             elif cmd == "fake":
                 if self.fake_running:
                     self.out("-- sahte akış zaten çalışıyor (durdurmak için: stop)")

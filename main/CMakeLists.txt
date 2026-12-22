@@ -13,4 +13,5 @@ idf_component_register(
         http_web_server
         actuator_control
         uart_comm
+        tracker
 )

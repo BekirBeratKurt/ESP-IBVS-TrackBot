@@ -14,12 +14,16 @@
 #define SERVO_STATE_TOPIC    "servo_state"
 #define TRACKING_ERROR_TOPIC "tracking_error"
 #define CONTROL_MODE_TOPIC   "control_mode"
+#define PID_COMMAND_TOPIC    "pid_command"
+#define PID_GAINS_TOPIC      "pid_gains"
 
 // TOPICS
-extern orb_topic_t *servo_setpoint_topic;   // uart_comm (geçici, A/H komutları) / tracker (Adım 5) → actuator_control
+extern orb_topic_t *servo_setpoint_topic;   // tracker → actuator_control (servolara giden tek yol)
 extern orb_topic_t *servo_state_topic;      // actuator_control → uart_comm ($ST durum mesajı)
-extern orb_topic_t *tracking_error_topic;   // uart_comm → tracker (Adım 5)
-extern orb_topic_t *control_mode_topic;     // uart_comm → tracker (Adım 5)
+extern orb_topic_t *tracking_error_topic;   // uart_comm → tracker
+extern orb_topic_t *control_mode_topic;     // uart_comm → tracker
+extern orb_topic_t *pid_command_topic;      // uart_comm → tracker ($P ayarla / sıfırla)
+extern orb_topic_t *pid_gains_topic;        // tracker → uart_comm (geçerli kazançlar; $P cevabı)
 
 // TYPES
 
@@ -56,3 +60,35 @@ typedef struct {
     float manual_pan_deg;   // sadece CONTROL_MODE_MANUAL için anlamlı
     float manual_tilt_deg;
 } control_mode_t;
+
+// Tek eksenin PID kazançları. Birimler kontrol moduna bağlıdır (PLAN.md §7).
+// Her kazanç 0 ile PID_GAIN_MAX arasında olmalıdır.
+#define PID_GAIN_MAX 1000.0f
+
+typedef struct {
+    float kp;
+    float ki;
+    float kd;
+} pid_gain_set_t;
+
+typedef enum {
+    PID_AXIS_PAN  = 0,  // $P,X
+    PID_AXIS_TILT = 1,  // $P,Y
+} pid_axis_e;
+
+typedef enum {
+    PID_COMMAND_SET   = 0,  // bir eksenin kazançlarını ayarla ve NVS'ye kaydet
+    PID_COMMAND_RESET = 1,  // NVS kaydını sil, Kconfig varsayılanlarına dön
+} pid_command_type_e;
+
+typedef struct {
+    pid_command_type_e type;
+    pid_axis_e axis;            // sadece PID_COMMAND_SET için anlamlı
+    pid_gain_set_t gains;       // sadece PID_COMMAND_SET için anlamlı
+} pid_command_t;
+
+// Aktif kontrol modunun geçerli kazançları. Açılışta ve her pid_command işlendikten sonra yayınlanır.
+typedef struct {
+    pid_gain_set_t pan;
+    pid_gain_set_t tilt;
+} pid_gains_t;
